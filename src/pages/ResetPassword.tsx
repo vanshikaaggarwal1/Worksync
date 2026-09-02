@@ -20,12 +20,29 @@ export default function ResetPassword() {
   const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
-    // Check if we have a recovery session
-    const hash = window.location.hash;
-    if (hash && hash.includes("type=recovery")) {
-      // Supabase will handle the session automatically
-    }
-  }, []);
+    const checkSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        toast.error("Reset link is invalid or expired. Please request a new one.");
+        navigate("/auth");
+      }
+    };
+
+    checkSession();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        // Recovery session is ready
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
